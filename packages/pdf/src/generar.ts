@@ -136,45 +136,111 @@ export async function generarFacturaPdf(d: DatosPdf, plantilla: Partial<Plantill
     y -= 6 * MM;
   }
 
-  // Emisor (izquierda, con logo) y datos de la factura (derecha)
-  let yIzq = y;
-  if (p.logo) {
-    try {
-      const img = p.logo.tipo === "png" ? await doc.embedPng(p.logo.bytes) : await doc.embedJpg(p.logo.bytes);
-      const s = img.scaleToFit(42 * MM, 16 * MM);
-      page.drawImage(img, { x: M.x, y: yIzq - s.height, width: s.width, height: s.height });
-      yIzq -= s.height + 3 * MM;
-    } catch { /* logo no válido: se omite */ }
-  }
-  texto(page, c, d.emisor.nombre, M.x, yIzq - 12, { size: 13, font: c.bold }); yIzq -= 12 + 5;
-  const dir = d.emisor.direccion;
-  for (const l of [`NIF ${d.emisor.nif}`, dir?.linea1, [dir?.cp, dir?.municipio].filter(Boolean).join(" "), [dir?.provincia, dir?.pais].filter(Boolean).join(", "), d.emisor.email, d.emisor.telefono].filter(Boolean) as string[]) {
-    yIzq -= CUERPO + 3; texto(page, c, l, M.x, yIzq, { color: GRIS });
-  }
   const clase = d.tipoFactura.startsWith("R") ? "FACTURA RECTIFICATIVA" : d.tipoFactura === "F2" ? "FACTURA SIMPLIFICADA" : "FACTURA";
-  let yDer = y;
-  const xr = A4.w - M.x;
-  texto(page, c, clase, xr, yDer - 8, { size: 8, font: c.bold, color: tema.tituloAcento ? c.acento : GRIS, align: "right" }); yDer -= 8 + 6;
-  texto(page, c, d.numSerie, xr, yDer - 18, { size: 18, font: c.bold, align: "right" }); yDer -= 18 + 6;
-  for (const [k, v] of [["Fecha de expedición", fecha(d.fechaExpedicion)], ["Fecha de operación", d.fechaOperacion ? fecha(d.fechaOperacion) : ""], ["Vencimiento", d.vencimiento ? fecha(d.vencimiento) : ""]] as const) {
-    if (!v) continue; yDer -= CUERPO + 3; texto(page, c, `${k}: ${v}`, xr, yDer, { color: GRIS, align: "right" });
-  }
-  y = Math.min(yIzq, yDer) - 7 * MM;
-
-  // Destinatario
+  const dir = d.emisor.direccion;
+  const contacto = [`NIF ${d.emisor.nif}`, dir?.linea1, [dir?.cp, dir?.municipio].filter(Boolean).join(" "), [dir?.provincia, dir?.pais].filter(Boolean).join(", "), d.emisor.email, d.emisor.telefono].filter(Boolean) as string[];
+  let logoImg: Awaited<ReturnType<PDFDocument["embedPng"]>> | undefined;
+  if (p.logo) { try { logoImg = p.logo.tipo === "png" ? await doc.embedPng(p.logo.bytes) : await doc.embedJpg(p.logo.bytes); } catch { /* logo no válido: se omite */ } }
   const dest = d.datos.destinatarios?.[0];
-  if (dest) {
-    const h = 15 * MM;
-    if (tema.cliente === "tinte") page.drawRectangle({ x: M.x, y: y - h, width: anchoUtil, height: h, color: mezcla(c.acento, 0.07) });
-    else if (tema.cliente === "borde") page.drawRectangle({ x: M.x, y: y - h, width: anchoUtil, height: h, borderColor: tema.fuente === "sans" ? LINEA : mezcla(c.acento, 0.5), borderWidth: 0.6 });
-    else if (tema.cliente === "barra") { page.drawRectangle({ x: M.x, y: y - h, width: anchoUtil, height: h, color: rgb(0.97, 0.97, 0.975) }); page.drawRectangle({ x: M.x, y: y - h, width: 1.2 * MM, height: h, color: c.acento }); }
-    const xi = M.x + (tema.cliente === "nada" ? 0 : 4 * MM);
-    texto(page, c, "CLIENTE", xi, y - 4 * MM - 2, { size: 7, font: c.bold, color: GRIS });
-    texto(page, c, dest.nombre, xi, y - 4 * MM - 13, { size: 10.5, font: c.bold });
-    const id = dest.nif ? `NIF ${dest.nif}` : dest.idOtro ? `${dest.idOtro.codigoPais ?? ""} ${dest.idOtro.id}`.trim() : "";
-    const dd = dest.direccion; const direc = [dd?.linea1, [dd?.cp, dd?.municipio].filter(Boolean).join(" "), dd?.provincia].filter(Boolean).join(" · ");
-    texto(page, c, [id, direc].filter(Boolean).join("   ·   "), xi, y - 4 * MM - 25, { color: GRIS });
-    y -= h + 5 * MM;
+  const cab = tema.cabecera ?? "estandar";
+
+  if (cab === "estandar") {
+    // Emisor (izquierda, con logo) y datos de la factura (derecha)
+    let yIzq = y;
+    if (logoImg) { const s = logoImg.scaleToFit(42 * MM, 16 * MM); page.drawImage(logoImg, { x: M.x, y: yIzq - s.height, width: s.width, height: s.height }); yIzq -= s.height + 3 * MM; }
+    texto(page, c, d.emisor.nombre, M.x, yIzq - 12, { size: 13, font: c.bold }); yIzq -= 12 + 5;
+    for (const l of contacto) { yIzq -= CUERPO + 3; texto(page, c, l, M.x, yIzq, { color: GRIS }); }
+    let yDer = y;
+    const xr = A4.w - M.x;
+    texto(page, c, clase, xr, yDer - 8, { size: 8, font: c.bold, color: tema.tituloAcento ? c.acento : GRIS, align: "right" }); yDer -= 8 + 6;
+    texto(page, c, d.numSerie, xr, yDer - 18, { size: 18, font: c.bold, align: "right" }); yDer -= 18 + 6;
+    for (const [k, v] of [["Fecha de expedición", fecha(d.fechaExpedicion)], ["Fecha de operación", d.fechaOperacion ? fecha(d.fechaOperacion) : ""], ["Vencimiento", d.vencimiento ? fecha(d.vencimiento) : ""]] as const) {
+      if (!v) continue; yDer -= CUERPO + 3; texto(page, c, `${k}: ${v}`, xr, yDer, { color: GRIS, align: "right" });
+    }
+    y = Math.min(yIzq, yDer) - 7 * MM;
+    // Destinatario
+    if (dest) {
+      const h = 15 * MM;
+      if (tema.cliente === "tinte") page.drawRectangle({ x: M.x, y: y - h, width: anchoUtil, height: h, color: mezcla(c.acento, 0.07) });
+      else if (tema.cliente === "borde") page.drawRectangle({ x: M.x, y: y - h, width: anchoUtil, height: h, borderColor: tema.fuente === "sans" ? LINEA : mezcla(c.acento, 0.5), borderWidth: 0.6 });
+      else if (tema.cliente === "barra") { page.drawRectangle({ x: M.x, y: y - h, width: anchoUtil, height: h, color: rgb(0.97, 0.97, 0.975) }); page.drawRectangle({ x: M.x, y: y - h, width: 1.2 * MM, height: h, color: c.acento }); }
+      const xi = M.x + (tema.cliente === "nada" ? 0 : 4 * MM);
+      texto(page, c, "CLIENTE", xi, y - 4 * MM - 2, { size: 7, font: c.bold, color: GRIS });
+      texto(page, c, dest.nombre, xi, y - 4 * MM - 13, { size: 10.5, font: c.bold });
+      const id = dest.nif ? `NIF ${dest.nif}` : dest.idOtro ? `${dest.idOtro.codigoPais ?? ""} ${dest.idOtro.id}`.trim() : "";
+      const dd = dest.direccion; const direc = [dd?.linea1, [dd?.cp, dd?.municipio].filter(Boolean).join(" "), dd?.provincia].filter(Boolean).join(" · ");
+      texto(page, c, [id, direc].filter(Boolean).join("   ·   "), xi, y - 4 * MM - 25, { color: GRIS });
+      y -= h + 5 * MM;
+    }
+  } else {
+    // ---------- Cabeceras de diseño ----------
+    const conQr = y < A4.h - M.top;
+    if (cab === "banda") {
+      const hB = 40 * MM, top = conQr ? y + 2 * MM : A4.h;
+      const oscuro = tema.fondoBanda === "oscuro", fondo = oscuro ? OSCURO : c.acento;
+      page.drawRectangle({ x: 0, y: top - hB, width: A4.w, height: hB, color: fondo });
+      if (oscuro) page.drawRectangle({ x: 0, y: top - hB, width: A4.w, height: 1.3 * MM, color: c.acento });
+      const claro = rgb(0.86, 0.88, 0.93);
+      let xL = M.x; const yC = top - hB / 2;
+      if (logoImg) {
+        const s = logoImg.scaleToFit(34 * MM, 20 * MM), pad = 2.5 * MM;
+        page.drawRectangle({ x: xL, y: yC - s.height / 2 - pad, width: s.width + 2 * pad, height: s.height + 2 * pad, color: BLANCO });
+        page.drawImage(logoImg, { x: xL + pad, y: yC - s.height / 2, width: s.width, height: s.height });
+        xL += s.width + 2 * pad + 6 * MM;
+      }
+      const lineasC = [contacto.slice(0, 1).concat(contacto.slice(3, 5)).join("  ·  "), contacto.slice(1, 3).join(", ")].filter(Boolean);
+      texto(page, c, d.emisor.nombre, xL, yC + 7, { size: 15, font: c.bold, color: BLANCO });
+      lineasC.forEach((l, k) => texto(page, c, l, xL, yC - 6 - k * 10.5, { size: 8, color: claro }));
+      texto(page, c, clase, A4.w - M.x, yC + 4, { size: clase.length > 8 ? 15 : 24, font: c.bold, color: oscuro ? c.acento : BLANCO, align: "right" });
+      texto(page, c, d.numSerie, A4.w - M.x, yC - 12, { size: 11, color: BLANCO, align: "right" });
+      y = top - hB - 9 * MM;
+    } else if (cab === "centrada") {
+      const cx = A4.w / 2;
+      if (logoImg) { const s = logoImg.scaleToFit(44 * MM, 20 * MM); page.drawImage(logoImg, { x: cx - s.width / 2, y: y - s.height, width: s.width, height: s.height }); y -= s.height + 4 * MM; }
+      texto(page, c, d.emisor.nombre, cx, y - 16, { size: 17, font: c.bold, align: "center" }); y -= 16 + 7;
+      for (const l of [contacto.slice(0, 3).join("  ·  "), contacto.slice(3).join("  ·  ")].filter(Boolean)) { y -= 10; texto(page, c, l, cx, y, { size: 8, color: GRIS, align: "center" }); }
+      y -= 9 * MM;
+      const tituloEsp = clase.split("").join(" ");
+      const wT = c.bold.widthOfTextAtSize(seguro(c.bold, tituloEsp), 11);
+      texto(page, c, tituloEsp, cx, y, { size: 11, font: c.bold, color: c.acento, align: "center" });
+      for (const [x1, x2] of [[M.x, cx - wT / 2 - 5 * MM], [cx + wT / 2 + 5 * MM, A4.w - M.x]]) page.drawLine({ start: { x: x1!, y: y + 3.5 }, end: { x: x2!, y: y + 3.5 }, thickness: 0.6, color: mezcla(c.acento, 0.6) });
+      y -= 9 * MM;
+    } else {
+      // «titulo»: palabra grande y logo a la derecha
+      const palabra = clase === "FACTURA" ? "Factura" : clase.charAt(0) + clase.slice(1).toLowerCase();
+      const tam = palabra.length > 8 ? 26 : 38;
+      texto(page, c, palabra, M.x, y - tam, { size: tam, font: c.bold, color: c.acento });
+      let yR = y;
+      if (logoImg) { const s = logoImg.scaleToFit(40 * MM, 18 * MM); page.drawImage(logoImg, { x: A4.w - M.x - s.width, y: yR - s.height, width: s.width, height: s.height }); yR -= s.height + 3 * MM; }
+      else { texto(page, c, d.emisor.nombre, A4.w - M.x, yR - 13, { size: 13, font: c.bold, align: "right" }); yR -= 13 + 4; }
+      y = Math.min(y - tam - 6 * MM, yR - 2 * MM);
+      texto(page, c, d.emisor.nombre, M.x, y, { size: 10, font: c.bold });
+      texto(page, c, contacto.join("  ·  "), M.x, y - 12, { size: 8, color: GRIS });
+      y -= 12 + 5 * MM;
+      page.drawRectangle({ x: M.x, y, width: anchoUtil, height: 1.6, color: NEGRO });
+      y -= 7 * MM;
+    }
+    // Fila: «Facturar a» (izquierda) y rejilla de datos (derecha)
+    const anchoIzq = anchoUtil * 0.48, xR = M.x + anchoIzq + 8 * MM, anchoR = A4.w - M.x - xR;
+    let yI = y;
+    texto(page, c, "FACTURAR A", M.x, yI - 7, { size: 7.5, font: c.bold, color: c.acento }); yI -= 7 + 6;
+    if (dest) {
+      for (const l of partir(c.bold, 11.5, dest.nombre, anchoIzq)) { texto(page, c, l, M.x, yI - 11, { size: 11.5, font: c.bold }); yI -= 14; }
+      const id = dest.nif ? `NIF ${dest.nif}` : dest.idOtro ? `${dest.idOtro.codigoPais ?? ""} ${dest.idOtro.id}`.trim() : "";
+      const dd = dest.direccion;
+      for (const l of [id, dd?.linea1, [dd?.cp, dd?.municipio].filter(Boolean).join(" "), [dd?.provincia, dd?.pais].filter(Boolean).join(", ")].filter(Boolean) as string[]) { yI -= 11; texto(page, c, l, M.x, yI, { size: 8.5, color: GRIS }); }
+    } else { yI -= 11; texto(page, c, "Factura simplificada", M.x, yI, { color: GRIS }); }
+    const celdas: [string, string, boolean?][] = [["Nº de factura", d.numSerie], ["Fecha de expedición", fecha(d.fechaExpedicion)],
+      d.vencimiento ? ["Vencimiento", fecha(d.vencimiento)] : d.fechaOperacion ? ["Fecha de operación", fecha(d.fechaOperacion)] : ["Moneda", "Euro (EUR)"],
+      ["Total a pagar", euros(d.totales.totalAPagar), true]];
+    const wC = anchoR / 2, hC = 12.5 * MM;
+    celdas.forEach(([k, v, dest2], n) => {
+      const cx = xR + (n % 2) * wC, cy = y - Math.floor(n / 2) * hC;
+      page.drawRectangle({ x: cx + 1, y: cy - hC + 2, width: wC - 2, height: hC - 2, color: dest2 ? mezcla(c.acento, 0.12) : rgb(0.965, 0.967, 0.975) });
+      texto(page, c, k.toUpperCase(), cx + 3.5 * MM, cy - 4.5 * MM, { size: 6.5, font: c.bold, color: GRIS });
+      texto(page, c, v, cx + 3.5 * MM, cy - 9.2 * MM, { size: dest2 ? 11.5 : 10, font: c.bold, color: dest2 ? c.acento : NEGRO });
+    });
+    y = Math.min(yI, y - 2 * hC) - 8 * MM;
   }
   if (d.datos.rectificacion) {
     const r = d.datos.rectificacion;
@@ -229,10 +295,27 @@ export async function generarFacturaPdf(d: DatosPdf, plantilla: Partial<Plantill
   for (const g of t.desglose) if (Number(g.cuotaRecargo) !== 0) filas.push([`Recargo de equivalencia ${g.recargo}%`, euros(g.cuotaRecargo), "g"]);
   filas.push(["Importe total factura", euros(t.importeTotal), "b"]);
   if (Number(t.retencion) !== 0) { filas.push([`Retención IRPF ${d.datos.retencionPct}%`, `-${euros(t.retencion)}`, "g"]); filas.push(["Total a pagar", euros(t.totalAPagar), "b"]); }
-  const altoTot = filas.length * 15 + 30 + (p.notas ? 40 : 0);
+  const altoTot = Math.max(filas.length * 15 + 30, tema.pago ? 40 * MM : 0) + (p.notas ? 40 : 0);
   if (y - altoTot < M.bottom + 10 * MM) { page = nueva(); y = cabeceraContinuacion(page, c); }
   y -= 6 * MM;
   const xT = A4.w - M.x - 72 * MM, anchoT = 72 * MM;
+  // Recuadro «Datos de pago» a la izquierda de los totales
+  let yPago = y;
+  const conPago = !!tema.pago && (!!(p.mostrarIban && d.emisor.iban) || !!d.vencimiento || !!p.notas);
+  if (conPago) {
+    const xP = M.x, wP = xT - 10 * MM - M.x, pad = 4 * MM;
+    const filasP: [string, PDFFont, number, RGB][] = [];
+    if (p.mostrarIban && d.emisor.iban) { filasP.push(["Transferencia bancaria", c.reg, 8.5, GRIS]); filasP.push([d.emisor.iban, c.bold, 9.5, NEGRO]); }
+    if (d.vencimiento) filasP.push([`Vencimiento: ${fecha(d.vencimiento)}`, c.reg, 8.5, GRIS]);
+    if (p.notas) for (const l of partir(c.reg, 8.5, p.notas, wP - 2 * pad)) filasP.push([l, c.reg, 8.5, GRIS]);
+    const hP = 9 * MM + filasP.length * 12 + 2 * MM;
+    page.drawRectangle({ x: xP, y: y - hP, width: wP, height: hP, color: rgb(0.972, 0.974, 0.98) });
+    page.drawRectangle({ x: xP, y: y - hP, width: 1.1 * MM, height: hP, color: c.acento });
+    texto(page, c, "DATOS DE PAGO", xP + pad, y - 5.5 * MM, { size: 7, font: c.bold, color: c.acento });
+    let yy = y - 9 * MM;
+    for (const [tx, f, sz, col] of filasP) { yy -= 12; texto(page, c, tx, xP + pad, yy + 3, { size: sz, font: f, color: col }); }
+    yPago = y - hP;
+  }
   const extra = filas.filter((f) => f[2] === "b").length * 5;
   if (tema.totales === "tinte") page.drawRectangle({ x: xT - 4 * MM, y: y - filas.length * 15 - extra - 8, width: anchoT + 4 * MM, height: filas.length * 15 + extra + 14, color: mezcla(c.acento, 0.07) });
   filas.forEach(([k, v, e], idx) => {
@@ -245,14 +328,14 @@ export async function generarFacturaPdf(d: DatosPdf, plantilla: Partial<Plantill
     texto(page, c, v, xT + anchoT - 3 * MM, y - 9, { size: big ? 10.5 : CUERPO, font: big ? c.bold : c.reg, align: "right", color: colorValor });
     y -= 15;
   });
-  y -= 8 * MM;
+  y = Math.min(y, yPago) - 8 * MM;
 
   // Menciones legales obligatorias según el tipo de operación (RD 1619/2012 art. 6.1.m)
   const menciones: string[] = [];
   if (d.datos.lineas.some((l) => l.calificacion === "S2")) menciones.push("Operación con inversión del sujeto pasivo (art. 84.Uno.2º Ley 37/1992 del IVA).");
   if (d.datos.lineas.some((l) => l.exenta)) menciones.push(`Operación exenta de IVA según la normativa aplicable (${[...new Set(d.datos.lineas.filter((l) => l.exenta).map((l) => l.exenta))].join(", ")}).`);
-  if (p.notas) menciones.push(p.notas);
-  if (p.mostrarIban && d.emisor.iban) menciones.push(`Forma de pago: transferencia a ${d.emisor.iban}`);
+  if (p.notas && !conPago) menciones.push(p.notas);
+  if (p.mostrarIban && d.emisor.iban && !conPago) menciones.push(`Forma de pago: transferencia a ${d.emisor.iban}`);
   for (const mtxt of menciones) for (const l of partir(c.reg, CUERPO, mtxt, anchoUtil)) {
     if (y < M.bottom + 8 * MM) { page = nueva(); y = cabeceraContinuacion(page, c); }
     texto(page, c, l, M.x, y, { color: GRIS }); y -= CUERPO + 3;

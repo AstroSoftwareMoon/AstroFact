@@ -46,13 +46,17 @@ const PORT = 4174;
     try { const txt = execFileSync("pdftotext", [pdf, "-"]).toString(); assert.ok(!txt.includes("QR tributario")); assert.ok(txt.includes("Estudio Lunar SL")); } catch (e) { if (e.code !== "ENOENT") throw e; }
     // Las 8 plantillas en el editor
     await page.goto(`http://localhost:${PORT}/#/ajustes`);
-    for (const e of ["moderna", "clasica", "minimal", "elegante", "creativa", "corporativa", "nordica", "tecnica"]) await page.getByTestId(`estilo-${e}`).waitFor();
+    for (const e of ["ejecutiva", "estudio", "boutique", "prestigio", "moderna", "clasica", "minimal", "elegante", "creativa", "corporativa", "nordica", "tecnica"]) await page.getByTestId(`estilo-${e}`).waitFor();
     await page.getByText("Solo facturas", { exact: false }).first().waitFor();
-    await page.getByTestId("estilo-creativa").click();
+    await page.getByTestId("estilo-ejecutiva").click();
+    await page.locator('#plantilla input[type="file"][accept="image/png,image/jpeg"]').setInputFiles(path.resolve(__dirname, "../../../packages/pdf/test/logo-muestra.png"));
+    await page.locator("#plantilla textarea").fill("Gracias por confiar en nosotros.");
     await page.locator("#plantilla").scrollIntoViewIfNeeded();
+    // La vista previa es el PDF real dibujado con pdf.js
+    await page.waitForFunction(() => { const c = document.querySelector('[data-testid="vista-pdf"]'); return c && c.width > 1000 && c.classList.contains("opacity-100"); }, null, { timeout: 30000 });
     if (CAPTURAS) { await page.addStyleTag({ content: "[aria-live=polite]{display:none!important}" }); await page.waitForTimeout(500); await page.locator("#plantilla").screenshot({ path: path.join(OUT, "app-plantillas.png") }); }
     await page.getByRole("button", { name: "Guardar plantilla" }).click();
     assert.deepEqual(errores, [], "errores en consola: " + errores.join(" | "));
-    console.log("✓ E2E «Solo facturas»: sin certificado, sin registro ni QR, 8 plantillas");
+    console.log("✓ E2E «Solo facturas»: sin certificado, sin registro ni QR, 12 plantillas y vista previa PDF con logo");
   } finally { await browser?.close(); srv.kill(); }
 })().catch((e) => { console.error("✗", e.message); process.exit(1); });

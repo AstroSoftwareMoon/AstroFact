@@ -33,7 +33,7 @@ export interface ProductorSif {
 export const PRODUCTOR_POR_DEFECTO: ProductorSif = {
   // TODO(normativa #9): datos del productor pendientes de facilitar por el responsable del proyecto.
   NombreRazon: "ASTROFACT (PRODUCTOR PENDIENTE)", NIF: "89890001K", NombreSistemaInformatico: "AstroFact",
-  IdSistemaInformatico: "AF", Version: "0.8.1", TipoUsoPosibleSoloVerifactu: "N", TipoUsoPosibleMultiOT: "S",
+  IdSistemaInformatico: "AF", Version: "0.9.0", TipoUsoPosibleSoloVerifactu: "N", TipoUsoPosibleMultiOT: "S",
 };
 
 export interface Opciones { productor?: ProductorSif; ahora?: () => Date; onCambio?: () => void; }
@@ -116,7 +116,7 @@ export class AstroFactStore {
   }
   guardarPlantilla(obligadoId: number, p: PlantillaGuardada) {
     if (!/^#[0-9a-fA-F]{6}$/.test(p.colorAcento)) throw new Error("Color no válido");
-    if (!["moderna", "clasica", "minimal", "elegante", "creativa", "corporativa", "nordica", "tecnica"].includes(p.estilo)) throw new Error("Estilo de plantilla no válido");
+    if (!["ejecutiva", "estudio", "boutique", "prestigio", "moderna", "clasica", "minimal", "elegante", "creativa", "corporativa", "nordica", "tecnica"].includes(p.estilo)) throw new Error("Estilo de plantilla no válido");
     if (p.logoB64 && p.logoB64.length > 700_000) throw new Error("El logo es demasiado grande (máx. 500 KB)");
     this.setMeta(`plantilla:${obligadoId}`, JSON.stringify(p));
     this.auditar("plantilla.guardar", { obligadoId, estilo: p.estilo });

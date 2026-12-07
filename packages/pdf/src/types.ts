@@ -1,8 +1,12 @@
 import type { FacturaBorrador } from "@astrofact/fiscal-core";
 
-export type Estilo = "moderna" | "clasica" | "minimal" | "elegante" | "creativa" | "corporativa" | "nordica" | "tecnica";
+export type Estilo = "ejecutiva" | "estudio" | "boutique" | "prestigio" | "moderna" | "clasica" | "minimal" | "elegante" | "creativa" | "corporativa" | "nordica" | "tecnica";
 /** Estilos disponibles con su nombre y una descripción breve (para la interfaz). */
 export const ESTILOS: { id: Estilo; nombre: string; descripcion: string; color: string }[] = [
+  { id: "ejecutiva", nombre: "Ejecutiva", descripcion: "Banda de color con tu logo y recuadro de pago", color: "#1E3A8A" },
+  { id: "estudio", nombre: "Estudio", descripcion: "Gran título, rejilla de datos y total destacado", color: "#E11D48" },
+  { id: "boutique", nombre: "Boutique", descripcion: "Logo centrado y tipografía con serifa", color: "#9C6644" },
+  { id: "prestigio", nombre: "Prestigio", descripcion: "Cabecera negra con acento dorado", color: "#B8860B" },
   { id: "moderna", nombre: "Moderna", descripcion: "Cabecera de tabla en color y totales tintados", color: "#6C63FF" },
   { id: "clasica", nombre: "Clásica", descripcion: "Sobria, con bordes finos", color: "#0B7285" },
   { id: "minimal", nombre: "Minimal", descripcion: "Solo tipografía y aire", color: "#111827" },
@@ -20,8 +24,18 @@ export interface Tema {
   cabTabla: "relleno" | "oscuro" | "linea" | "lineaNegra" | "doble";
   totales: "tinte" | "simple" | "bloque";
   banda: boolean; zebra: boolean; tituloAcento: boolean;
+  /** Composición de la cabecera (por defecto «estandar»: emisor a la izquierda y número a la derecha). */
+  cabecera?: "estandar" | "banda" | "centrada" | "titulo";
+  /** Fondo de la banda de cabecera. */
+  fondoBanda?: "acento" | "oscuro";
+  /** Recuadro «Datos de pago» junto a los totales (IBAN, vencimiento y notas). */
+  pago?: boolean;
 }
 export const TEMAS: Record<Estilo, Tema> = {
+  ejecutiva: { fuente: "sans", separador: "nada", cliente: "nada", cabTabla: "linea", totales: "bloque", banda: false, zebra: true, tituloAcento: true, cabecera: "banda", fondoBanda: "acento", pago: true },
+  estudio: { fuente: "sans", separador: "nada", cliente: "nada", cabTabla: "lineaNegra", totales: "bloque", banda: false, zebra: false, tituloAcento: true, cabecera: "titulo", pago: true },
+  boutique: { fuente: "serif", separador: "nada", cliente: "nada", cabTabla: "doble", totales: "simple", banda: false, zebra: false, tituloAcento: true, cabecera: "centrada", pago: true },
+  prestigio: { fuente: "sans", separador: "nada", cliente: "nada", cabTabla: "linea", totales: "bloque", banda: false, zebra: false, tituloAcento: true, cabecera: "banda", fondoBanda: "oscuro", pago: true },
   moderna: { fuente: "sans", separador: "acento", cliente: "tinte", cabTabla: "relleno", totales: "tinte", banda: false, zebra: false, tituloAcento: true },
   clasica: { fuente: "sans", separador: "fino", cliente: "borde", cabTabla: "lineaNegra", totales: "simple", banda: false, zebra: false, tituloAcento: false },
   minimal: { fuente: "sans", separador: "fino", cliente: "nada", cabTabla: "linea", totales: "simple", banda: false, zebra: false, tituloAcento: false },

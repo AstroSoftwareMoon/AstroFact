@@ -11,5 +11,6 @@ export function facturaMuestra(o: Obligado): Factura {
   const t = calcularTotales(datos);
   return { id: 0, obligadoId: o.id, serieId: 0, numero: 1, numSerie: datos.numSerie, fechaExpedicion: datos.fechaExpedicion, tipoFactura: "F1", datos, totales: totalesAJson(t),
     qrUrl: o.modo === "sin_registros" ? "" : urlQr({ nif: o.nif, numSerie: datos.numSerie, fechaExpedicion: "01-01-2026", importeTotal: t.importeTotal.toFixed(2) }, { entorno: "pruebas", verifactu: o.modo === "verifactu" }),
+    vencimiento: new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10),
     dePruebas: o.modo !== "sin_registros", estadoCobro: "pendiente", anulada: false, emitidaEn: new Date().toISOString() };
 }

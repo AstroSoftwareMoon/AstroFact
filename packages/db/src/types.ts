@@ -62,7 +62,7 @@ export function totalesAJson(t: Totales): TotalesJson {
 
 /** Plantilla de factura guardada (el logo va en base64 dentro de la propia base de datos). */
 export interface PlantillaGuardada {
-  estilo: "moderna" | "clasica" | "minimal" | "elegante" | "creativa" | "corporativa" | "nordica" | "tecnica"; colorAcento: string; logoB64?: string; logoTipo?: "png" | "jpg";
+  estilo: "ejecutiva" | "estudio" | "boutique" | "prestigio" | "moderna" | "clasica" | "minimal" | "elegante" | "creativa" | "corporativa" | "nordica" | "tecnica"; colorAcento: string; logoB64?: string; logoTipo?: "png" | "jpg";
   pieLegal?: string; notas?: string; mostrarIban: boolean;
 }
-export const PLANTILLA_GUARDADA_DEFECTO: PlantillaGuardada = { estilo: "moderna", colorAcento: "#6C63FF", mostrarIban: true };
+export const PLANTILLA_GUARDADA_DEFECTO: PlantillaGuardada = { estilo: "ejecutiva", colorAcento: "#1E3A8A", mostrarIban: true };

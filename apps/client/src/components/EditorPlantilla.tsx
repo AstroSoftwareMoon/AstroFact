@@ -3,7 +3,7 @@ import { FileDown, ImagePlus, Palette, Trash2 } from "lucide-react";
 import type { PlantillaGuardada } from "@astrofact/db";
 import { useApp } from "../state/app";
 import { Campo, Panel } from "../ui/kit";
-import DocumentoFactura from "./DocumentoFactura";
+import VistaPdf from "./VistaPdf";
 import { facturaMuestra } from "../pages/muestra";
 import { aB64, pdfDeFactura } from "../platform/pdf";
 import { descargar } from "../platform/storage";
@@ -18,8 +18,11 @@ function Miniatura({ estilo, color }: { estilo: PlantillaGuardada["estilo"]; col
   return (
     <svg viewBox="0 0 42 56" className="w-12 h-16 shrink-0 rounded-md bg-white shadow" aria-hidden="true">
       {t.banda && <rect x="0" y="0" width="2.5" height="56" fill={color} />}
-      <rect x="6" y="5" width="12" height="2.2" rx="1" fill="#222" /><rect x="26" y="5" width="10" height="2.2" rx="1" fill={t.tituloAcento ? color : "#999"} />
-      {t.separador !== "nada" && <rect x="6" y="9.5" width="30" height={t.separador === "acento" ? 0.8 : 0.4} fill={t.separador === "acento" ? color : "#bbb"} />}
+      {t.cabecera === "banda" ? <><rect x="0" y="0" width="42" height="10" fill={t.fondoBanda === "oscuro" ? "#22242b" : color} />{t.fondoBanda === "oscuro" && <rect x="0" y="9.4" width="42" height="0.6" fill={color} />}<rect x="5" y="3" width="6" height="4" rx="0.6" fill="white" /><rect x="13" y="4" width="9" height="1.6" rx="0.8" fill="white" /><rect x="28" y="3.6" width="9" height="2.2" rx="1" fill={t.fondoBanda === "oscuro" ? color : "white"} /></>
+        : t.cabecera === "centrada" ? <><circle cx="21" cy="5" r="2.2" fill={color} /><rect x="14" y="8.5" width="14" height="1.6" rx="0.8" fill="#222" /></>
+        : t.cabecera === "titulo" ? <><rect x="6" y="3.5" width="14" height="4.2" rx="1" fill={color} /><rect x="30" y="4" width="6" height="3" rx="0.6" fill="#333" /></>
+        : <><rect x="6" y="5" width="12" height="2.2" rx="1" fill="#222" /><rect x="26" y="5" width="10" height="2.2" rx="1" fill={t.tituloAcento ? color : "#999"} /></>}
+      {t.separador !== "nada" && !t.cabecera && <rect x="6" y="9.5" width="30" height={t.separador === "acento" ? 0.8 : 0.4} fill={t.separador === "acento" ? color : "#bbb"} />}
       <rect x="6" y="12" width="30" height="6" rx="1" fill={t.cliente === "tinte" ? `${color}22` : t.cliente === "barra" ? "#f1f1f3" : "white"} stroke={t.cliente === "borde" ? "#ccc" : "none"} strokeWidth="0.4" />
       {t.cliente === "barra" && <rect x="6" y="12" width="1" height="6" fill={color} />}
       <rect x="6" y="21" width="30" height="3" fill={t.cabTabla === "relleno" ? color : t.cabTabla === "oscuro" ? "#222" : "white"} stroke={t.cabTabla === "doble" ? "#222" : "none"} strokeWidth="0.3" />
@@ -67,10 +70,9 @@ export default function EditorPlantilla() {
           <button className="btn-ghost" onClick={async () => descargar("muestra-plantilla.pdf", await pdfDeFactura(muestra, o, p), "application/pdf")}><FileDown size={16} />PDF de muestra</button>
         </div>
       </Panel>
-      <div className="glass p-3 sm:p-5 flex justify-center overflow-hidden [--s:.42] sm:[--s:.6] 2xl:[--s:.75]">
-        <div className="relative" style={{ width: "calc(210mm * var(--s))", height: "calc(297mm * var(--s))" }}>
-          <div className="absolute top-0 left-0 origin-top-left w-[210mm]" style={{ transform: "scale(var(--s))" }}><DocumentoFactura f={muestra} o={o} p={p} /></div>
-        </div>
+      <div className="glass p-3 sm:p-5">
+        <VistaPdf generar={() => pdfDeFactura(muestra, o, p)} deps={[JSON.stringify({ ...p, logoB64: p.logoB64?.length }), o.modo]} />
+        <p className="text-xs text-muted text-center mt-3">Vista previa del PDF real que recibirá tu cliente.</p>
       </div>
     </div>
   );
